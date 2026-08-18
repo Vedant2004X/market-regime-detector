@@ -41,7 +41,7 @@ def compute_rsi(series, period=14):
     rs       = avg_gain / avg_loss
     return 100 - (100 / (1 + rs))
 
-@st.cache_data
+@st.cache_data(ttl=3600)
 def fetch_and_build():
     raw = yf.download("^NSEI", start="2007-09-17", end="2024-12-31",
                       auto_adjust=True, progress=False)
@@ -79,7 +79,15 @@ if start_year >= end_year:
     st.stop()
 
 with st.spinner("Fetching NIFTY50 data..."):
-    df_full = fetch_and_build()
+    try:
+        df_full = fetch_and_build()
+    except Exception as e:
+        st.error(f"Data fetch failed: {e}")
+        st.stop()
+
+if df_full is None or len(df_full) == 0:
+    st.error("Could not fetch data. Please refresh the page.")
+    st.stop()
 
 # Filter to selected range
 start_dt = pd.Timestamp(f"{start_year}-01-01")
